@@ -1,0 +1,132 @@
+(* ===================================================================
+   Language L — EBNF Grammar
+   -------------------------------------------------------------------
+   Notation:
+     { x }   = zero or more repetitions
+     [ x ]   = optional (zero or one)
+     a | b   = alternative
+     ( ... ) = grouping
+     "..."   = terminal (literal token)
+     (* .. *) = comment
+   =================================================================== *)
+
+
+(* ---------- Program structure ---------- *)
+
+program      = { topLevelItem } ;
+
+topLevelItem = funDecl
+             | statement ;
+
+(* DESIGN NOTE: functions are declared at TOP LEVEL only (matches the
+   example program). Blocks below use `statement`, which excludes
+   funDecl, so nested functions are disallowed. To permit nesting,
+   add funDecl to `statement`. *)
+
+
+(* ---------- Declarations ---------- *)
+
+funDecl      = "fun" IDENT "(" [ paramList ] ")" ":" type block ;
+                (* return type is REQUIRED: every function returns
+                   Int, String, or Bool. There is no void. A call whose
+                   result is unused is still allowed as an exprStmt. *)
+
+paramList    = param { "," param } ;
+param        = IDENT ":" type ;
+
+varDecl      = "var" IDENT ":" type "=" expression ";" ;
+                (* initializer is REQUIRED (matches the example) *)
+
+
+(* ---------- Statements ---------- *)
+
+statement    = varDecl
+             | assignStmt
+             | ifStmt
+             | whileStmt
+             | returnStmt
+             | exprStmt ;
+
+block        = "{" { statement } "}" ;
+
+assignStmt   = IDENT "=" expression ";" ;
+
+ifStmt       = "if" "(" expression ")" block [ "else" block ] ;
+                (* `else if` is not built in; to support it, change the
+                   trailing part to:  [ "else" ( block | ifStmt ) ] *)
+
+whileStmt    = "while" "(" expression ")" block ;
+
+returnStmt   = "return" expression ";" ;
+                (* value always required: there is no void *)
+
+exprStmt     = expression ";" ;
+
+
+(* ---------- Types ---------- *)
+
+type         = "Int" | "String" | "Bool" ;
+
+
+(* ---------- Expressions ----------
+   The rule cascade encodes PRECEDENCE: the entry rule (logicOr) binds
+   loosest; each step down binds tighter, ending at `primary` (tightest).
+   The { ... } loops encode LEFT-associativity for all binary operators.
+   `unary = (op) unary` is right-recursive, giving RIGHT-associativity
+   for prefix operators.
+
+   Precedence, loosest -> tightest:
+     ||   &&   == !=   < > <= >=   + -   * /   ! -(unary)   call / ()
+   ------------------------------------------------------------------ *)
+
+expression   = logicOr ;
+
+logicOr      = logicAnd   { "||" logicAnd } ;
+logicAnd     = equality   { "&&" equality } ;
+equality     = comparison { ( "==" | "!=" ) comparison } ;
+comparison   = term       { ( "<" | ">" | "<=" | ">=" ) term } ;
+term         = factor     { ( "+" | "-" ) factor } ;
+factor       = unary      { ( "*" | "/" ) unary } ;
+unary        = ( "!" | "-" ) unary
+             | primary ;
+primary      = INT
+             | STRING
+             | BOOL
+             | IDENT [ "(" [ argList ] ")" ]
+             | "(" expression ")" ;
+                (* IDENT alone      = variable reference
+                   IDENT "(" ... ")" = function call
+                   Built-ins such as println / readln are ordinary
+                   calls; they are provided by the interpreter, not
+                   by the grammar. *)
+
+argList      = expression { "," expression } ;
+
+
+(* ---------- Lexical grammar (produced by the lexer) ---------- *)
+
+INT          = digit { digit } ;
+BOOL         = "true" | "false" ;
+STRING       = '"' { any character except '"' } '"' ;   (* no escape sequences *)
+IDENT        = ( letter | "_" ) { letter | digit | "_" } ;
+
+digit        = "0" | "1" | "2" | "3" | "4"
+             | "5" | "6" | "7" | "8" | "9" ;
+letter       = "a" ... "z" | "A" ... "Z" ;
+
+
+(* ---------- Lexer notes ----------
+   - Whitespace and `// ... (end of line)` comments are skipped.
+   - Reserved words (cannot be used as IDENT):
+       var  fun  if  else  while  return  true  false  Int  String  Bool
+   - Integer division truncates toward zero (semantic rule, not syntax).
+   - Built-in functions (e.g. println) formally return Int; callers may
+     ignore the result. There is no void type in the language.
+   - A call whose result is unused is a valid exprStmt (e.g. `greet(x);`,
+     `println("hi");`) — the value is simply discarded.
+
+   ---------- Parser notes ----------
+   - assignStmt and an exprStmt beginning with IDENT both start with
+     IDENT. Disambiguate with one token of lookahead: if `=` follows the
+     IDENT it is an assignStmt, otherwise parse it as an expression.
+*)

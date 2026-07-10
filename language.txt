@@ -1,0 +1,43 @@
+// postfix type
+
+var count: Int = 0;
+count = count + 1;
+
+var total: Int = 10;
+total = total / 3;  // int / int is int
+
+var name: String = "Alice";
+name = "Bob";
+
+name = readln();  // function call
+
+var isActive: Bool = true;
+isActive = false;
+
+fun greet(person: String): String {
+    if (person == "Alice") {
+        println("Hello, Alice!");
+    } else {
+        println("Hello, stranger!");
+    }
+
+    return person;
+}
+
+while (count < 5) {
+    greet(name);
+    count = count + 1;
+}
+
+// operator precedence
+// all unary operators are right associative
+// and all binary operators are left associative
+
+// ( ) function call
+// ! - (unary)
+// * /
+// + -
+// < > <= >=
+// == !=
+// &&
+// ||

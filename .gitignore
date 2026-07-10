@@ -1,0 +1,21 @@
+# C build artifacts
+L_O0
+L_O2
+L_debug
+avl_stress
+*.exe
+*.obj
+*.o
+*.pdb
+*.ilk
+
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
